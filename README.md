@@ -1,10 +1,10 @@
-![Zabbix Network Monitoring](docs/assets/cover.png)
+[![Zabbix Network Monitoring](docs/assets/cover.png)](https://sadi-m.github.io/zabbix-network-monitoring/)
 
 # Zabbix Network Monitoring
 
-**Branch preview** · [Download this version](https://github.com/sadi-m/zabbix-network-monitoring/archive/refs/heads/feature/outage-comparison.zip), extract it and open `docs/index.html`. Compare a single workstation outage with a simulated R1 ↔ SW link failure. The latter isolates all three workstations while the router still answers. The public site runs the main branch.
+[**▶ Open interactive network map**](https://sadi-m.github.io/zabbix-network-monitoring/) · [Русская версия](README.ru.md) · [Configuration files](configs/) · [Packet capture analysis](#read-the-packets)
 
-[**Interactive replay**](https://sadi-m.github.io/zabbix-network-monitoring/) · [Русская версия](README.ru.md) · [Configuration files](configs/) · [Packet capture analysis](#read-the-packets)
+Compare one workstation going offline with a simulated break between R1 and SW. Select **R1 ↔ SW** to see all three workstations lose connectivity while the router keeps responding.
 
 I built a routed network in EVE-NG and used Zabbix to answer a practical question: **when one workstation goes silent, can I tell whether the rest of the network is still reachable?**
 

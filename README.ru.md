@@ -1,10 +1,10 @@
-![Zabbix Network Monitoring](docs/assets/cover.png)
+[![Zabbix Network Monitoring](docs/assets/cover.png)](https://sadi-m.github.io/zabbix-network-monitoring/)
 
 # Мониторинг сети в Zabbix
 
-**Предпросмотр ветки** · [Скачайте эту версию](https://github.com/sadi-m/zabbix-network-monitoring/archive/refs/heads/feature/outage-comparison.zip), распакуйте и откройте `docs/index.html`. Сравните отказ одного компьютера с моделированием обрыва линии R1 ↔ SW. При обрыве недоступны все три компьютера, а роутер продолжает отвечать. Публичный сайт показывает основную версию.
+[**▶ Открыть интерактивную карту сети**](https://sadi-m.github.io/zabbix-network-monitoring/) · [English](README.md) · [Конфигурации](configs/)
 
-[Интерактивная карта](https://sadi-m.github.io/zabbix-network-monitoring/) · [English](README.md) · [Конфигурации](configs/)
+Сравните отказ одного компьютера с обрывом связи между роутером и коммутатором. Выберите **R1 ↔ SW** на карте, чтобы увидеть, как все три компьютера теряют связь, а роутер продолжает отвечать.
 
 Я собрал в EVE-NG сеть из двух подсетей и проверил, как отличить отказ одного компьютера от потери связи со всем сегментом. Когда я выключил VPC3, потери на нём достигли **100%**, а VPC1 и VPC2 продолжали отвечать. Zabbix зарегистрировал проблему высокой важности и автоматически закрыл её после восстановления связи.
 
