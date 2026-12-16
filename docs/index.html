@@ -8,9 +8,9 @@
 <header><b>NETWORK ENGINEERING &nbsp; / &nbsp; ICMP</b><div><a href="https://github.com/sadi-m/zabbix-network-monitoring">GitHub</a> &nbsp; <button id="lang">RU</button></div></header>
 <img src="assets/cover.png" alt="Zabbix Network Monitoring">
 <h1 id="heading"></h1><p id="intro"></p>
-<div class="row"><div><button id="three">VPC3</button> <button id="two">VPC2</button></div><div><button id="reset"></button> <button id="step"></button></div></div>
-<section><div class="graph" id="graph"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 16L39 50H87 M14 50H39L14 84" fill="none" stroke="#52839b" stroke-width=".55"/></svg></div>
-<article><small id="mode"></small><h2 id="host"></h2><dl id="details"></dl><div class="track" id="progress"></div><div id="event" aria-live="polite"></div></article></section>
+<div class="row"><div><button id="three">VPC3</button> <button id="two">VPC2</button> <button id="lan">R1 ↔ SW</button></div><div><button id="reset"></button> <button id="step"></button></div></div>
+<section><div class="graph" id="graph"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 16L39 50 M63 50H87 M14 50H39L14 84" fill="none" stroke="#52839b" stroke-width=".55"/><path id="uplink" d="M39 50H63" stroke="#52839b" stroke-width=".55"/></svg></div>
+<article><small id="mode"></small><h2 id="host"></h2><dl id="details"></dl><div class="track" id="progress"></div><div id="event" aria-live="polite"></div><p id="impact"></p></article></section>
 <footer><small id="evidence"></small><p id="note"></p><div class="links" id="links"></div></footer>
 </main><script>
 const $=id=>document.getElementById(id)
@@ -25,27 +25,34 @@ function draw(){
  document.documentElement.lang=ru?'ru':'en'
  $('lang').textContent=ru?'EN':'RU'
  $('heading').textContent=tr('What happens when a host stops replying?','Что произойдёт, если узел перестанет отвечать?')
- $('intro').textContent=tr('Offline simulation • Choose VPC2 or VPC3. Step through three missed checks, then restore connectivity. Select any node to inspect it.','Симуляция без подключения к серверу. Выберите VPC2 или VPC3, пропустите три проверки и восстановите связь. Нажмите на узел для просмотра.')
+ $('intro').textContent=tr('Offline simulation • Choose a workstation or disconnect the R1 ↔ SW link. Step through three missed checks, then restore connectivity. Select any node to inspect it.','Симуляция без подключения к серверу. Выберите компьютер или линию R1 ↔ SW, пропустите три проверки и восстановите связь. Нажмите на узел для просмотра.')
  $('reset').textContent=tr('Reset','Сброс')
- $('step').textContent=[tr('Stop host','Отключить узел'),tr('Next check','Следующий опрос'),tr('Next check','Следующий опрос'),tr('Restore host','Включить узел'),tr('Replay','Повторить')][phase]
- for(const [id,n] of [['two',2],['three',3]])$(id).setAttribute('aria-pressed',String(n===target))
+ const segment=target===4
+ const scenario=segment?'R1 ↔ SW':'VPC'+target
+ $('step').textContent=[segment?tr('Cut link','Отключить линию'):tr('Stop host','Отключить узел'),tr('Next check','Следующий опрос'),tr('Next check','Следующий опрос'),segment?tr('Restore link','Вернуть связь'):tr('Restore host','Включить узел'),tr('Replay','Повторить')][phase]
+ for(const [id,n] of [['two',2],['three',3],['lan',4]])$(id).setAttribute('aria-pressed',String(n===target))
  const down=phase>0&&phase<4
+ const affected=i=>down&&(segment?i>=1&&i<=3:i===target)
+ $('uplink').setAttribute('stroke',segment&&down?'#ff6464':'#52839b')
+ $('impact').textContent=!down?tr('4 of 4 targets reachable','Доступны 4 из 4 узлов'):segment?
+ tr('1 of 4 reachable. R1 still replies on its monitoring port. Check the shared path to SW.','Доступен 1 из 4. R1 отвечает со стороны сервера. Проверьте общий путь к SW.'):
+ tr('3 of 4 reachable. Check the affected workstation and its link.','Доступны 3 из 4. Проверьте компьютер и его подключение.')
  nodes.forEach(([name,ip,ms],i)=>{
- const b=$('n'+i);b.setAttribute('aria-pressed',String(i===current));b.classList.toggle('bad',down&&target===i)
- b.innerHTML=name+'<span>'+(i===5?'L2':i===0?tr('Monitor','Опрос'):down&&i===target?(phase===3?tr('ALERT','АВАРИЯ'):phase+'/3'):'OK')+'</span>'
+ const b=$('n'+i);b.setAttribute('aria-pressed',String(i===current));b.classList.toggle('bad',affected(i))
+ b.innerHTML=name+'<span>'+(i===5?'L2':i===0?tr('Monitor','Опрос'):affected(i)?(phase===3?tr('ALERT','АВАРИЯ'):phase+'/3'):'OK')+'</span>'
  })
- const [name,ip,ms]=nodes[current],lost=down&&target===current
- $('mode').textContent=tr('SIMULATION / ','СИМУЛЯЦИЯ / ')+'VPC'+target
+ const [name,ip,ms]=nodes[current],lost=affected(current)
+ $('mode').textContent=tr('SIMULATION / ','СИМУЛЯЦИЯ / ')+scenario
  $('host').textContent=name
  const labels=[['IPv4',ip||'—'],[tr('Loss','Потери'),ms===null?'—':lost?'100%':'0%'],[tr('RTT','Отклик'),ms===null||lost?'—':ms.toFixed(2)+tr(' ms',' мс')]]
  $('details').innerHTML=labels.map(([k,v])=>'<div class="row"><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')
  $('progress').innerHTML=[1,2,3].map(n=>'<i class="'+(phase===4?'done':phase>=n?'failed':'')+'"></i>').join('')
  $('event').className=phase===3?'alert':''
- $('event').textContent='VPC'+target+' · '+[tr('Baseline. All four targets respond.','Исходное состояние. Все четыре узла отвечают.'),tr('First check missed. Trigger still clear.','Первый опрос без ответа. Тревоги пока нет.'),tr('Second check missed. Waiting for one more.','Второй пропуск. Ожидание третьего опроса.'),tr('Three checks failed. ICMP problem opened.','Три опроса без ответа. Открыта проблема ICMP.'),tr('Echo reply received. Problem resolved.','Получен ответ. Проблема закрыта.')][phase]
+ $('event').textContent=scenario+' · '+[tr('Baseline. All four targets respond.','Исходное состояние. Все четыре узла отвечают.'),tr('First check missed. Trigger still clear.','Первый опрос без ответа. Тревоги пока нет.'),tr('Second check missed. Waiting for one more.','Второй пропуск. Ожидание третьего опроса.'),tr('Three checks failed. ICMP problem opened.','Три опроса без ответа. Открыта проблема ICMP.'),tr('Echo reply received. Problem resolved.','Получен ответ. Проблема закрыта.')][phase]
  $('evidence').textContent=tr('RECORDED EVIDENCE','ДАННЫЕ ИСПЫТАНИЙ')
  $('note').textContent=tr('Baseline values come from one Zabbix snapshot. The VPC3 event was open for 120 s. Replay steps are illustrative and never change real hosts.','Исходные значения взяты из одного снимка Zabbix. Тревога VPC3 длилась 120 с. Шаги демонстрации условны и не влияют на реальные узлы.')
  $('links').innerHTML=['baseline','loss','incident','recovery','wireshark','map'].map((file,i)=>'<a href="assets/'+file+'.png">'+(ru?['Показатели','Потери','Тревога','Восстановление','Wireshark','Карта VPC2']:['Baseline','Packet loss','Alert','Recovery','Wireshark','VPC2 map'])[i]+'</a>').join('')
 }
-function start(i){target=current=i;phase=0;draw()}
-$('three').onclick=()=>start(3);$('two').onclick=()=>start(2);$('reset').onclick=()=>start(target);$('step').onclick=()=>{phase=(phase+1)%5;current=target;draw()};$('lang').onclick=()=>{ru=!ru;draw()};draw()
+function start(i){target=i;current=i===4?1:i;phase=0;draw()}
+$('lan').onclick=()=>start(4);$('three').onclick=()=>start(3);$('two').onclick=()=>start(2);$('reset').onclick=()=>start(target);$('step').onclick=()=>{phase=(phase+1)%5;current=target;draw()};$('lang').onclick=()=>{ru=!ru;draw()};draw()
 </script></html>
