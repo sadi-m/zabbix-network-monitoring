@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zabbix Network Monitoring · Incident replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1119;color:#edf4fc;font:16px/1.5 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:20px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}a{color:#acf0fb}header{margin-bottom:20px}header b,small{font:600 12px monospace;letter-spacing:1px;color:#93acbf}img{width:100%;display:block;border-radius:12px}h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.8px;margin:22px 0 0}p{color:#b4c5d6;margin:8px 0 17px}button{color:inherit;background:#182637;padding:10px 15px;border:1px solid #37516a;border-radius:8px;cursor:pointer;font:inherit}button:hover,button:focus-visible,button[aria-pressed=true]{border-color:#67d7eb;background:#183847}section{display:grid;grid-template-columns:1.75fr 1fr;gap:15px;margin-top:18px}article,.graph{border:1px solid #263549;background:#101b28;border-radius:14px;padding:20px}.graph{position:relative;min-height:320px;background:radial-gradient(#25374b 1px,transparent 1px) 0 0/19px 19px}svg{position:absolute;inset:0;width:100%;height:100%}.node{position:absolute;transform:translate(-50%,-50%);width:22%;text-align:center;padding:9px 0;font:600 15px monospace;box-shadow:0 6px 12px #080f1855}.node span{display:block;color:#62dfb9;font-size:12px;margin-top:5px}.bad span,.alert{color:#ff8585}.bad{border-color:#fa7070;background:#401d27}h2{font-size:25px;margin:8px 0}dl{margin:0}dt{color:#abc0d2}dd{margin:0;font:15px monospace}dl .row{padding:10px 0;border-bottom:1px solid #283746}#step{background:#e8303c;color:white;border:none;font-weight:bold}#step:hover{background:#bb2432}#event{min-height:54px}.links{display:flex;flex-wrap:wrap;gap:12px 21px;margin:14px 0 32px}.track{display:flex;gap:6px;margin:18px 0}.track i{height:5px;background:#35445a;flex:1}.track .done{background:#6ed7bd}.track .failed{background:#fc636b}footer{margin-top:22px;border-top:1px solid #334455;padding-top:22px} @media(max-width:740px){main{padding:12px}section{grid-template-columns:1fr}.graph{min-height:270px}.node{font-size:13px;width:23%}.node span{font-size:10px}header b{font-size:10px}}
+</style>
+<main>
+<header><b>NETWORK ENGINEERING &nbsp; / &nbsp; ICMP</b><div><a href="https://github.com/sadi-m/zabbix-network-monitoring">GitHub</a> &nbsp; <button id="lang">RU</button></div></header>
+<img src="assets/cover.png" alt="Zabbix Network Monitoring">
+<h1 id="heading"></h1><p id="intro"></p>
+<div class="row"><div><button id="three">VPC3</button> <button id="two">VPC2</button></div><div><button id="reset"></button> <button id="step"></button></div></div>
+<section><div class="graph" id="graph"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 16L39 50H87 M14 50H39L14 84" fill="none" stroke="#52839b" stroke-width=".55"/></svg></div>
+<article><small id="mode"></small><h2 id="host"></h2><dl id="details"></dl><div class="track" id="progress"></div><div id="event" aria-live="polite"></div></article></section>
+<footer><small id="evidence"></small><p id="note"></p><div class="links" id="links"></div></footer>
+</main><script>
+const $=id=>document.getElementById(id)
+let ru=false, target=3, current=3, phase=0
+const tr=(a,b)=>ru?b:a
+const nodes=[
+['Zabbix','192.168.20.10',null,87,50],['VPC1','192.168.10.1',2.63,14,16],['VPC2','192.168.10.2',1.58,14,50],['VPC3','192.168.10.3',1.10,14,84],['R1','192.168.20.254',0.95,63,50],['SW','',null,39,50]]
+nodes.forEach(([name,ip,ms,x,y],i)=>{
+ const b=document.createElement('button');b.className='node';b.id='n'+i;b.style.left=x+'%';b.style.top=y+'%';b.onclick=()=>{current=i;draw()};$('graph').append(b)
+})
+function draw(){
+ document.documentElement.lang=ru?'ru':'en'
+ $('lang').textContent=ru?'EN':'RU'
+ $('heading').textContent=tr('What happens when a host stops replying?','Что произойдёт, если узел перестанет отвечать?')
+ $('intro').textContent=tr('Offline simulation • Choose VPC2 or VPC3. Step through three missed checks, then restore connectivity. Select any node to inspect it.','Симуляция без подключения к серверу. Выберите VPC2 или VPC3, пропустите три проверки и восстановите связь. Нажмите на узел для просмотра.')
+ $('reset').textContent=tr('Reset','Сброс')
+ $('step').textContent=[tr('Stop host','Отключить узел'),tr('Next check','Следующий опрос'),tr('Next check','Следующий опрос'),tr('Restore host','Включить узел'),tr('Replay','Повторить')][phase]
+ for(const [id,n] of [['two',2],['three',3]])$(id).setAttribute('aria-pressed',String(n===target))
+ const down=phase>0&&phase<4
+ nodes.forEach(([name,ip,ms],i)=>{
+ const b=$('n'+i);b.setAttribute('aria-pressed',String(i===current));b.classList.toggle('bad',down&&target===i)
+ b.innerHTML=name+'<span>'+(i===5?'L2':i===0?tr('Monitor','Опрос'):down&&i===target?(phase===3?tr('ALERT','АВАРИЯ'):phase+'/3'):'OK')+'</span>'
+ })
+ const [name,ip,ms]=nodes[current],lost=down&&target===current
+ $('mode').textContent=tr('SIMULATION / ','СИМУЛЯЦИЯ / ')+'VPC'+target
+ $('host').textContent=name
+ const labels=[['IPv4',ip||'—'],[tr('Loss','Потери'),ms===null?'—':lost?'100%':'0%'],[tr('RTT','Отклик'),ms===null||lost?'—':ms.toFixed(2)+tr(' ms',' мс')]]
+ $('details').innerHTML=labels.map(([k,v])=>'<div class="row"><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')
+ $('progress').innerHTML=[1,2,3].map(n=>'<i class="'+(phase===4?'done':phase>=n?'failed':'')+'"></i>').join('')
+ $('event').className=phase===3?'alert':''
+ $('event').textContent='VPC'+target+' · '+[tr('Baseline. All four targets respond.','Исходное состояние. Все четыре узла отвечают.'),tr('First check missed. Trigger still clear.','Первый опрос без ответа. Тревоги пока нет.'),tr('Second check missed. Waiting for one more.','Второй пропуск. Ожидание третьего опроса.'),tr('Three checks failed. ICMP problem opened.','Три опроса без ответа. Открыта проблема ICMP.'),tr('Echo reply received. Problem resolved.','Получен ответ. Проблема закрыта.')][phase]
+ $('evidence').textContent=tr('RECORDED EVIDENCE','ДАННЫЕ ИСПЫТАНИЙ')
+ $('note').textContent=tr('Baseline values come from one Zabbix snapshot. The VPC3 event was open for 120 s. Replay steps are illustrative and never change real hosts.','Исходные значения взяты из одного снимка Zabbix. Тревога VPC3 длилась 120 с. Шаги демонстрации условны и не влияют на реальные узлы.')
+ $('links').innerHTML=['baseline','loss','incident','recovery','wireshark','map'].map((file,i)=>'<a href="assets/'+file+'.png">'+(ru?['Показатели','Потери','Тревога','Восстановление','Wireshark','Карта VPC2']:['Baseline','Packet loss','Alert','Recovery','Wireshark','VPC2 map'])[i]+'</a>').join('')
+}
+function start(i){target=current=i;phase=0;draw()}
+$('three').onclick=()=>start(3);$('two').onclick=()=>start(2);$('reset').onclick=()=>start(target);$('step').onclick=()=>{phase=(phase+1)%5;current=target;draw()};$('lang').onclick=()=>{ru=!ru;draw()};draw()
+</script></html>

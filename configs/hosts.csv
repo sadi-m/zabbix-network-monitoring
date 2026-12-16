@@ -1,0 +1,6 @@
+name,ip,role
+R1,192.168.20.254,router
+VPC1,192.168.10.1,workstation
+VPC2,192.168.10.2,workstation
+VPC3,192.168.10.3,workstation
+
